@@ -8,13 +8,14 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.docker.example
 *.db
 *.db-wal
 *.db-shm
 playwright-report/
 test-results/
 .DS_Store
-test/integration/.seed-result.json
+apps/api/test/integration/.seed-result.json
 
 # Server stack
 backups/

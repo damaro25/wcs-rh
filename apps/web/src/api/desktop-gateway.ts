@@ -39,6 +39,10 @@ export class DesktopGateway implements DataGateway {
     return this.wrap(() => this.bridge.api.request('PATCH', path, body) as Promise<T>);
   }
 
+  async download(path: string, query: Query | undefined, fileName: string): Promise<void> {
+    await this.wrap(() => this.bridge.api.download(`${path}${toQueryString(query)}`, fileName));
+  }
+
   onSessionExpired(listener: () => void): () => void {
     return this.bridge.onSessionExpired(listener);
   }

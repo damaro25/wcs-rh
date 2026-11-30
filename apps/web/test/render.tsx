@@ -1,4 +1,5 @@
 import { MantineProvider } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { SessionUser } from '@wcs-rh/shared';
@@ -19,6 +20,7 @@ export function fakeGateway(overrides: Partial<DataGateway> = {}): DataGateway {
     get: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 25 }),
     post: vi.fn(),
     patch: vi.fn(),
+    download: vi.fn().mockResolvedValue(undefined),
     onSessionExpired: () => () => undefined,
     ...overrides,
   };
@@ -39,13 +41,17 @@ export function sessionUser(overrides: Partial<SessionUser> = {}): SessionUser {
   };
 }
 
-export function renderWithProviders(ui: ReactElement, gateway: DataGateway) {
+export function renderWithProviders(ui: ReactElement, gateway: DataGateway, route = '/') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <MantineProvider>
+      <Notifications />
       <QueryClientProvider client={queryClient}>
         <AuthProvider gateway={gateway}>
-          <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <MemoryRouter
+            initialEntries={[route]}
+            future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+          >
             {ui}
           </MemoryRouter>
         </AuthProvider>

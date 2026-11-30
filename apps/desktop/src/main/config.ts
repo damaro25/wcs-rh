@@ -8,6 +8,11 @@ export interface DesktopConfig {
   healthCheckSeconds: number;
   /** Update feed (generic provider). Empty disables automatic updates. */
   updateUrl: string;
+  /**
+   * [À CONFIRMER] Days a person may keep signing in without network after their last online
+   * sign-in on this computer. 0 disables offline sign-in.
+   */
+  offlineLoginDays: number;
 }
 
 /**
@@ -19,6 +24,7 @@ export const DEFAULT_CONFIG: DesktopConfig = {
   serverUrl: 'https://rh.wcs.local',
   healthCheckSeconds: 15,
   updateUrl: '',
+  offlineLoginDays: 14,
 };
 
 export function loadConfig(
@@ -39,6 +45,7 @@ export function loadConfig(
     serverUrl: env.WCS_RH_SERVER_URL ?? fileConfig.serverUrl ?? DEFAULT_CONFIG.serverUrl,
     healthCheckSeconds: Number(fileConfig.healthCheckSeconds ?? DEFAULT_CONFIG.healthCheckSeconds),
     updateUrl: env.WCS_RH_UPDATE_URL ?? fileConfig.updateUrl ?? DEFAULT_CONFIG.updateUrl,
+    offlineLoginDays: Number(fileConfig.offlineLoginDays ?? DEFAULT_CONFIG.offlineLoginDays),
   };
   const url = new URL(merged.serverUrl);
   const isLocalhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
@@ -48,5 +55,7 @@ export function loadConfig(
   merged.serverUrl = merged.serverUrl.replace(/\/+$/, '');
   if (!Number.isFinite(merged.healthCheckSeconds) || merged.healthCheckSeconds < 5)
     merged.healthCheckSeconds = 15;
+  if (!Number.isFinite(merged.offlineLoginDays) || merged.offlineLoginDays < 0)
+    merged.offlineLoginDays = DEFAULT_CONFIG.offlineLoginDays;
   return merged;
 }

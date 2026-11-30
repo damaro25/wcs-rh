@@ -285,10 +285,40 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
   for (let i = 0; i < rows.length; i += 500) {
     await prisma.employee.createMany({ data: rows.slice(i, i + 500) });
   }
+  // Every history starts with the hiring event (story DE-04).
+  const movements = rows.map((r) => ({
+    id: newId(),
+    employeeId: r.id,
+    type: 'HIRE' as const,
+    effectiveDate: r.hireDate,
+    changes: {
+      siteId: r.siteId,
+      departmentId: r.departmentId,
+      positionId: r.positionId,
+      population: r.population,
+      managerId: r.managerId,
+      status: 'ACTIVE',
+    },
+  }));
+  for (let i = 0; i < movements.length; i += 500) {
+    await prisma.employeeMovement.createMany({ data: movements.slice(i, i + 500) });
+  }
   // A few exits so that status filters have data.
+  const leavers = rows.slice(-Math.min(10, staffCount));
+  const exitDate = new Date(Date.UTC(2026, 9, 31));
   await prisma.employee.updateMany({
-    where: { id: { in: rows.slice(-Math.min(10, staffCount)).map((r) => r.id) } },
-    data: { status: 'EXITED' },
+    where: { id: { in: leavers.map((r) => r.id) } },
+    data: { status: 'EXITED', exitDate, exitReason: 'Fin de contrat' },
+  });
+  await prisma.employeeMovement.createMany({
+    data: leavers.map((r) => ({
+      id: newId(),
+      employeeId: r.id,
+      type: 'EXIT' as const,
+      effectiveDate: exitDate > (r.hireDate as Date) ? exitDate : (r.hireDate as Date),
+      reason: 'Fin de contrat',
+      changes: { status: 'EXITED' },
+    })),
   });
 
   // Demo accounts, one per role.

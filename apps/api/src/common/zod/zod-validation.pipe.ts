@@ -12,7 +12,13 @@ export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',
         message: 'errors.validation',
-        issues: result.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+        issues: result.error.issues.map((i) => ({
+          path: i.path.join('.'),
+          message: i.message,
+          code: i.code,
+          ...('minimum' in i ? { minimum: i.minimum } : {}),
+          ...('validation' in i ? { validation: i.validation } : {}),
+        })),
       });
     }
     return result.data;

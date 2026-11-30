@@ -2,6 +2,7 @@ import { AppShell, Burger, Button, Group, NavLink, Stack, Text, Title } from '@m
 import { useDisclosure } from '@mantine/hooks';
 import {
   IconDashboard,
+  IconGitMerge,
   IconLogout,
   IconShieldCheck,
   IconUsers,
@@ -29,6 +30,12 @@ const NAV: NavItem[] = [
     labelKey: 'nav.employees',
     icon: <IconUsersGroup size={20} />,
     permission: 'employee:read',
+  },
+  {
+    to: '/conflicts',
+    labelKey: 'nav.conflicts',
+    icon: <IconGitMerge size={20} />,
+    permission: 'sync.conflict:read',
   },
   { to: '/users', labelKey: 'nav.users', icon: <IconUsers size={20} />, permission: 'user:read' },
   {

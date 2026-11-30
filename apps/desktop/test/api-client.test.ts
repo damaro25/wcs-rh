@@ -78,7 +78,7 @@ describe('ApiClient', () => {
       vi.fn(),
       vi.fn().mockRejectedValue(new TypeError('offline')),
     );
-    await expect(client.restore()).resolves.toBeNull();
+    await expect(client.restore()).rejects.toMatchObject({ status: 0 });
     expect(secrets.get('refresh-token')).toBe('r1');
   });
 

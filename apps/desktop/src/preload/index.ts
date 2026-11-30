@@ -16,9 +16,13 @@ contextBridge.exposeInMainWorld('wcsDesktop', {
   api: {
     request: (method: HttpMethod, path: string, body?: unknown) =>
       ipcRenderer.invoke(IPC.apiRequest, method, path, body),
+    download: (path: string, fileName: string) =>
+      ipcRenderer.invoke(IPC.apiDownload, path, fileName),
   },
   sync: {
     status: () => ipcRenderer.invoke(IPC.syncStatus),
+    syncNow: () => ipcRenderer.invoke(IPC.syncNow),
+    acknowledge: (opId: string) => ipcRenderer.invoke(IPC.syncAcknowledge, opId),
   },
   onSessionExpired: (listener: () => void) => {
     const handler = () => listener();

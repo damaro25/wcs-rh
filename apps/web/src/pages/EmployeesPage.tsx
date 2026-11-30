@@ -1,6 +1,16 @@
-import { Badge, Group, Select, Stack, Table, TextInput, Title } from '@mantine/core';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Select,
+  Stack,
+  Table,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { IconSearch } from '@tabler/icons-react';
+import { IconDownload, IconEdit, IconPlus, IconSearch } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   EMPLOYEE_STATUSES,
@@ -13,8 +23,10 @@ import {
 } from '@wcs-rh/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSites } from '../api/hooks';
 import { useAuth } from '../auth/AuthProvider';
+import { BulkMovementModal } from '../components/BulkMovementModal';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Pager } from '../components/Pager';
 
@@ -26,8 +38,13 @@ const STATUS_COLOR: Record<EmployeeStatus, string> = {
 };
 
 export function EmployeesPage() {
-  const { t } = useTranslation();
-  const { gateway } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { gateway, can, user } = useAuth();
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const canBulk = can('employee:update');
   const sites = useSites();
   const [search, setSearch] = useState('');
   const [debouncedSearch] = useDebouncedValue(search, 300);
@@ -43,17 +60,78 @@ export function EmployeesPage() {
     placeholderData: keepPreviousData,
   });
 
-  // Any filter change goes back to the first page.
+  // Any filter change goes back to the first page and clears the selection.
   function filter<T>(setter: (v: T) => void) {
     return (value: T) => {
       setter(value);
       setPage(1);
+      setSelected(new Set());
     };
+  }
+
+  const pageIds = data?.items.map((e) => e.id) ?? [];
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  function toggleAll() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      pageIds.forEach((id) => (allOnPage ? next.delete(id) : next.add(id)));
+      return next;
+    });
+  }
+
+  async function exportExcel() {
+    setExporting(true);
+    try {
+      const { page: _p, pageSize: _s, ...filters } = query;
+      await gateway.download(
+        '/employees/export',
+        { ...filters, lang: i18n.language },
+        `employes_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      );
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
     <Stack>
-      <Title order={2}>{t('employees.title')}</Title>
+      <Group justify="space-between">
+        <Title order={2}>{t('employees.title')}</Title>
+        <Group gap="xs">
+          {canBulk && selected.size > 0 && (
+            <Button
+              variant="light"
+              leftSection={<IconEdit size={18} />}
+              onClick={() => setBulkOpen(true)}
+            >
+              {t('employees.bulkEdit')} ({selected.size})
+            </Button>
+          )}
+          {can('employee:export') && (
+            <Button
+              variant="default"
+              leftSection={<IconDownload size={18} />}
+              onClick={() => void exportExcel()}
+              loading={exporting}
+            >
+              {t('employees.export')}
+            </Button>
+          )}
+          {can('employee:create') && (
+            <Button component={Link} to="/employees/new" leftSection={<IconPlus size={18} />}>
+              {t('employees.newEmployee')}
+            </Button>
+          )}
+        </Group>
+      </Group>
       <Group align="flex-end" wrap="wrap">
         <TextInput
           label={t('common.search')}
@@ -96,6 +174,15 @@ export function EmployeesPage() {
         <Table striped highlightOnHover style={{ opacity: isFetching ? 0.6 : 1 }}>
           <Table.Thead>
             <Table.Tr>
+              {canBulk && (
+                <Table.Th w={40}>
+                  <Checkbox
+                    aria-label={t('employees.selectAll')}
+                    checked={allOnPage}
+                    onChange={toggleAll}
+                  />
+                </Table.Th>
+              )}
               <Table.Th>{t('employees.number')}</Table.Th>
               <Table.Th>{t('employees.name')}</Table.Th>
               <Table.Th>{t('employees.site')}</Table.Th>
@@ -109,11 +196,24 @@ export function EmployeesPage() {
           <Table.Tbody>
             {data?.items.length === 0 && (
               <Table.Tr>
-                <Table.Td colSpan={8}>{t('common.noData')}</Table.Td>
+                <Table.Td colSpan={9}>{t('common.noData')}</Table.Td>
               </Table.Tr>
             )}
             {data?.items.map((e) => (
-              <Table.Tr key={e.id}>
+              <Table.Tr
+                key={e.id}
+                style={{ cursor: 'pointer' }}
+                onClick={() => navigate(`/employees/${e.id}`)}
+              >
+                {canBulk && (
+                  <Table.Td onClick={(ev) => ev.stopPropagation()}>
+                    <Checkbox
+                      aria-label={e.employeeNumber}
+                      checked={selected.has(e.id)}
+                      onChange={() => toggle(e.id)}
+                    />
+                  </Table.Td>
+                )}
                 <Table.Td ff="monospace">{e.employeeNumber}</Table.Td>
                 <Table.Td>
                   {e.lastName.toUpperCase()} {e.firstNames}
@@ -134,6 +234,16 @@ export function EmployeesPage() {
         </Table>
       </Table.ScrollContainer>
       {data && <Pager page={page} pageSize={PAGE_SIZE} total={data.total} onChange={setPage} />}
+      {bulkOpen && (
+        <BulkMovementModal
+          employeeIds={[...selected]}
+          defaultSiteId={siteId ?? (user?.siteIds.length === 1 ? user.siteIds[0]! : null)}
+          onClose={(applied) => {
+            setBulkOpen(false);
+            if (applied) setSelected(new Set());
+          }}
+        />
+      )}
     </Stack>
   );
 }

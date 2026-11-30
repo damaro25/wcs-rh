@@ -175,9 +175,12 @@ model Employee {
   createdBy      String?        @map("created_by") @db.Uuid
   updatedAt      DateTime       @default(now()) @map("updated_at") @db.Timestamptz(3)
   updatedBy      String?        @map("updated_by") @db.Uuid
+  exitDate       DateTime?      @map("exit_date") @db.Date
+  exitReason     String?        @map("exit_reason") @db.VarChar(500)
   rowVersion     BigInt         @default(0) @map("row_version")
   deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz(3)
 
+  movements   EmployeeMovement[]
   site        Site         @relation(fields: [siteId], references: [id])
   department  Department?  @relation(fields: [departmentId], references: [id])
   position    Position?    @relation(fields: [positionId], references: [id])
@@ -298,4 +301,94 @@ model AuditLog {
   @@index([entity, entityId])
   @@map("audit_log")
   @@schema("audit")
+}
+
+enum MovementType {
+  HIRE
+  ASSIGNMENT
+  EXIT
+  ARCHIVE
+
+  @@schema("app")
+}
+
+/// Career events of an employee (story DE-04). The situation at any date is rebuilt by replaying
+/// the `changes` of movements in effective-date order, so a back-dated entry stays exact.
+model EmployeeMovement {
+  id            String       @id @db.Uuid
+  employeeId    String       @map("employee_id") @db.Uuid
+  type          MovementType
+  effectiveDate DateTime     @map("effective_date") @db.Date
+  reason        String?      @db.VarChar(500)
+  /// Fields changed by this movement, with their new values (assignment fields and status).
+  changes       Json
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy     String?      @map("created_by") @db.Uuid
+  /// Set when the movement came from an offline device.
+  syncOpId      String?      @map("sync_op_id") @db.Uuid
+
+  employee Employee @relation(fields: [employeeId], references: [id])
+
+  @@index([employeeId, effectiveDate])
+  @@map("employee_movement")
+  @@schema("app")
+}
+
+enum SyncOpResult {
+  applied
+  merged
+  conflict
+  rejected
+
+  @@schema("app")
+}
+
+/// Every offline operation received, keyed by its id: a replayed operation gets the same answer.
+model SyncOperation {
+  opId       String       @id @map("op_id") @db.Uuid
+  deviceId   String       @map("device_id") @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  entity     String       @db.VarChar(60)
+  rowId      String       @map("row_id") @db.Uuid
+  hlc        String       @db.VarChar(80)
+  result     SyncOpResult
+  response   Json
+  receivedAt DateTime     @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@index([deviceId, receivedAt])
+  @@map("sync_operation")
+  @@schema("app")
+}
+
+enum ConflictStatus {
+  OPEN
+  KEPT_SERVER
+  APPLIED_LOCAL
+
+  @@schema("app")
+}
+
+/// A sensitive field changed on both sides: kept at the server value until an HR officer decides (T-07).
+model SyncConflict {
+  id          String         @id @db.Uuid
+  opId        String         @map("op_id") @db.Uuid
+  entity      String         @db.VarChar(60)
+  rowId       String         @map("row_id") @db.Uuid
+  siteId      String?        @map("site_id") @db.Uuid
+  field       String         @db.VarChar(60)
+  localValue  Json?          @map("local_value")
+  baseValue   Json?          @map("base_value")
+  serverValue Json?          @map("server_value")
+  /// Effective date and reason sent with the offline change, reused if the local value is applied.
+  meta        Json           @default("{}")
+  status      ConflictStatus @default(OPEN)
+  detectedAt  DateTime       @default(now()) @map("detected_at") @db.Timestamptz(3)
+  submittedBy String         @map("submitted_by") @db.Uuid
+  resolvedAt  DateTime?      @map("resolved_at") @db.Timestamptz(3)
+  resolvedBy  String?        @map("resolved_by") @db.Uuid
+
+  @@index([status, siteId])
+  @@index([rowId])
+  @@map("sync_conflict")
+  @@schema("app")
 }

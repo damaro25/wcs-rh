@@ -156,8 +156,41 @@ describe('user administration', () => {
 });
 
 describe('permission matrix on every guarded route', () => {
-  const routes: { method: 'get' | 'post'; url: string; permission: Permission }[] = [
+  const routes: { method: 'get' | 'post' | 'patch'; url: string; permission: Permission }[] = [
     { method: 'get', url: '/api/v1/employees', permission: 'employee:read' },
+    { method: 'post', url: '/api/v1/employees', permission: 'employee:create' },
+    { method: 'post', url: '/api/v1/employees/duplicates', permission: 'employee:create' },
+    { method: 'post', url: '/api/v1/employees/bulk-movement', permission: 'employee:update' },
+    {
+      method: 'get',
+      url: '/api/v1/employees/export?siteId=00000000-0000-7000-8000-000000000000',
+      permission: 'employee:export',
+    },
+    {
+      method: 'patch',
+      url: '/api/v1/employees/00000000-0000-7000-8000-000000000000',
+      permission: 'employee:update',
+    },
+    {
+      method: 'post',
+      url: '/api/v1/employees/00000000-0000-7000-8000-000000000000/movements',
+      permission: 'employee:update',
+    },
+    {
+      method: 'post',
+      url: '/api/v1/employees/00000000-0000-7000-8000-000000000000/exit',
+      permission: 'employee:update',
+    },
+    { method: 'get', url: '/api/v1/sync/pull?cursor=999999999999', permission: 'employee:read' },
+    { method: 'get', url: '/api/v1/departments', permission: 'referential:read' },
+    { method: 'get', url: '/api/v1/positions', permission: 'referential:read' },
+    { method: 'post', url: '/api/v1/sync/push', permission: 'employee:read' },
+    { method: 'get', url: '/api/v1/sync/conflicts', permission: 'sync.conflict:read' },
+    {
+      method: 'post',
+      url: '/api/v1/sync/conflicts/00000000-0000-7000-8000-000000000000/resolve',
+      permission: 'sync.conflict:resolve',
+    },
     { method: 'get', url: '/api/v1/sites', permission: 'site:read' },
     { method: 'get', url: '/api/v1/users', permission: 'user:read' },
     { method: 'post', url: '/api/v1/users', permission: 'user:manage' },

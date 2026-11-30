@@ -67,6 +67,14 @@ Le programme d'installation Windows est produit par la CI à chaque version (`gi
 La DSI dépose `config.json` dans `%APPDATA%/WCS-RH/` pour indiquer l'adresse du serveur (voir
 `apps/desktop/README.md`), et publie les mises à jour dans `./updates` sur le serveur.
 
+Hors ligne, l'agent consulte les dossiers de son site, les crée et les modifie ; tout part au serveur
+dès que le réseau revient (voir [ADR 0007](docs/architecture/adr/0007-synchronisation-dossier-employe.md)).
+Essai complet contre un serveur local de démonstration :
+
+```bash
+WCS_RH_E2E_URL=http://localhost:3000 pnpm --filter @wcs-rh/desktop test
+```
+
 ## Points [À CONFIRMER]
 
 Tout ce qui dépend d'une décision de WCS reste paramétrable, jamais codé en dur :

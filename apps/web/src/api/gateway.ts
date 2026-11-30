@@ -17,6 +17,8 @@ export interface DataGateway {
   get<T>(path: string, query?: Query): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
   patch<T>(path: string, body?: unknown): Promise<T>;
+  /** Downloads a file (Excel export) and hands it to the user: browser download or save dialog. */
+  download(path: string, query: Query | undefined, fileName: string): Promise<void>;
   /** Called when the session can no longer be refreshed. */
   onSessionExpired(listener: () => void): () => void;
 }

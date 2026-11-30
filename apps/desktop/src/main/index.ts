@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BrowserWindow, app, dialog, net, protocol, safeStorage, session, shell } from 'electron';
@@ -6,6 +7,8 @@ import { autoUpdater } from 'electron-updater';
 import { IPC } from '../common/channels';
 import { ApiClient } from './api-client';
 import { type DesktopConfig, loadConfig } from './config';
+import { DataService, type OfflineParts } from './data-service';
+import { HybridClock } from './hlc';
 import { registerIpc } from './ipc';
 import {
   type LocalDatabase,
@@ -14,7 +17,11 @@ import {
   openLocalDatabase,
   setMeta,
 } from './local-db';
+import { LocalStore } from './local-store';
+import { OfflineApi } from './offline-api';
 import { SecretStore } from './secret-store';
+import { SessionCache } from './session-cache';
+import { SyncEngine } from './sync-engine';
 import { SyncMonitor } from './sync-monitor';
 
 const APP_SCHEME = 'wcs-rh';
@@ -78,12 +85,47 @@ async function start(): Promise<void> {
   const api = new ApiClient(config.serverUrl, secrets, deviceId, () =>
     mainWindow?.webContents.send(IPC.sessionExpired),
   );
-  const sync = new SyncMonitor(db, () => api.ping());
+  let offline: OfflineParts | null = null;
+  if (db) {
+    const store = new LocalStore(db);
+    offline = {
+      store,
+      session: new SessionCache(db, config.offlineLoginDays),
+      engine: new SyncEngine(db, store, api, deviceId),
+      api: new OfflineApi(store, new HybridClock(db, deviceId)),
+    };
+  }
+  // The monitor reads the signed-in person through the data service, created just after it.
+  let data: DataService | null = null;
+  const sync = new SyncMonitor(
+    offline?.store ?? null,
+    offline?.engine ?? null,
+    () => api.ping(),
+    () => data?.currentUser() ?? null,
+  );
+  data = new DataService(api, sync, offline);
   sync.start(config.healthCheckSeconds);
 
   registerIpc({
-    api,
+    data,
     sync,
+    saveFile: async (fileName, content) => {
+      const options = {
+        defaultPath: join(app.getPath('downloads'), fileName),
+        filters: [
+          {
+            name: fileName.split('.').pop()!.toUpperCase(),
+            extensions: [fileName.split('.').pop()!],
+          },
+        ],
+      };
+      const choice = mainWindow
+        ? await dialog.showSaveDialog(mainWindow, options)
+        : await dialog.showSaveDialog(options);
+      if (choice.canceled || !choice.filePath) return false;
+      await writeFile(choice.filePath, await content());
+      return true;
+    },
     appInfo: () => ({
       version: app.getVersion(),
       serverUrl: config.serverUrl,

@@ -22,3 +22,8 @@ export function toApiError(status: number, body: unknown): ApiError {
     typeof b.message === 'string' && b.message.includes('.') ? b.message : 'errors.unexpected';
   return new ApiError(status, code, message, b);
 }
+
+/** i18n key to show for any error thrown by the gateway. */
+export function errorKey(error: unknown): string {
+  return error instanceof ApiError ? error.messageKey : 'errors.unexpected';
+}

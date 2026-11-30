@@ -30,6 +30,7 @@ import {
 } from '@wcs-rh/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { errorKey } from '../api/errors';
 import { type SiteView, useSites } from '../api/hooks';
 import { useAuth } from '../auth/AuthProvider';
 import { ErrorAlert } from '../components/ErrorAlert';
@@ -175,12 +176,6 @@ export function UsersPage() {
       {canManage && <ResetPasswordModal user={resetTarget} onClose={() => setResetTarget(null)} />}
     </Stack>
   );
-}
-
-function errorKey(error: unknown): string {
-  return typeof error === 'object' && error !== null && 'messageKey' in error
-    ? String((error as { messageKey: unknown }).messageKey)
-    : 'errors.unexpected';
 }
 
 function CreateUserModal(props: { opened: boolean; onClose(): void; sites: SiteView[] }) {
