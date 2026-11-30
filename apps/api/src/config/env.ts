@@ -20,6 +20,15 @@ export const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  /** Gotenberg service that turns Word documents into PDF. Empty: only Word documents are produced. */
+  GOTENBERG_URL: z
+    .string()
+    .url()
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  PDF_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  /** Employer name printed in contracts ({{company.name}}). [À CONFIRMER] exact legal name. */
+  COMPANY_LEGAL_NAME: z.string().min(1).default('Winning Consortium Simandou'),
 });
 
 export type Env = z.infer<typeof envSchema>;

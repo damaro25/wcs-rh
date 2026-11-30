@@ -5,6 +5,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
+import { ContractsModule } from './contracts/contracts.module';
 import { CryptoModule } from './common/crypto/crypto.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { AppConfig } from './config/app-config.service';
@@ -52,6 +53,7 @@ import { UsersModule } from './users/users.module';
     SitesModule,
     EmployeesModule,
     SyncModule,
+    ContractsModule,
     ReferentialsModule,
     HealthModule,
   ],

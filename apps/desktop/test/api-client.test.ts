@@ -39,6 +39,31 @@ describe('assertSafePath', () => {
 });
 
 describe('ApiClient', () => {
+  it('sends a file as the raw body with its encoded name', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json(200, { accessToken: 'a1', expiresIn: 900, refreshToken: 'r1', user }),
+      )
+      .mockResolvedValueOnce(json(200, { id: 'c1', status: 'SIGNED' }));
+    const client = new ApiClient('https://rh.test', secrets, 'dev-1', vi.fn(), fetchMock);
+    await client.login('rh.mine', 'secret');
+    const data = Buffer.from('%PDF-1.4');
+    await expect(client.upload('/contracts/c1/signed', 'contrat signé.pdf', data)).resolves.toEqual(
+      {
+        id: 'c1',
+        status: 'SIGNED',
+      },
+    );
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect(url).toBe('https://rh.test/api/v1/contracts/c1/signed');
+    expect(headers['Content-Type']).toBe('application/octet-stream');
+    expect(headers['X-File-Name']).toBe('contrat%20sign%C3%A9.pdf');
+    expect(headers.Authorization).toBe('Bearer a1');
+    expect(Buffer.from(init.body as Uint8Array).toString()).toBe('%PDF-1.4');
+  });
+
   it('logs in as a desktop client and keeps the refresh token encrypted', async () => {
     const fetchMock = vi
       .fn()

@@ -1,5 +1,5 @@
 import { type IpcMainInvokeEvent, ipcMain } from 'electron';
-import { changePasswordRequestSchema, loginRequestSchema } from '@wcs-rh/shared';
+import { MAX_UPLOAD_BYTES, changePasswordRequestSchema, loginRequestSchema } from '@wcs-rh/shared';
 import { type AppInfo, type HttpMethod, IPC } from '../common/channels';
 import { BridgeError, assertSafePath } from './api-client';
 import type { DataService } from './data-service';
@@ -52,6 +52,14 @@ export function registerIpc(deps: {
     if (!isSafeFileName(fileName)) throw invalid();
     const saved = await deps.saveFile(fileName, () => deps.data.download(path as string));
     return { saved };
+  });
+  handle(IPC.apiUpload, (path, fileName, data) => {
+    assertSafePath(path as string);
+    if (!isSafeFileName(fileName)) throw invalid();
+    const bytes =
+      data instanceof ArrayBuffer ? new Uint8Array(data) : data instanceof Uint8Array ? data : null;
+    if (!bytes || bytes.byteLength === 0 || bytes.byteLength > MAX_UPLOAD_BYTES) throw invalid();
+    return deps.data.upload(path as string, fileName, Buffer.from(bytes));
   });
   handle(IPC.syncStatus, () => deps.sync.status());
   handle(IPC.syncNow, async () => {

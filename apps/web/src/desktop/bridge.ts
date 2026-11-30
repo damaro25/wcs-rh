@@ -33,6 +33,8 @@ export interface DesktopBridge {
     request(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<unknown>;
     /** Downloads a file through the main process, which asks where to save it. */
     download(path: string, fileName: string): Promise<{ saved: boolean }>;
+    /** Sends a file through the main process (online only). */
+    upload(path: string, fileName: string, data: ArrayBuffer): Promise<unknown>;
   };
   sync: {
     status(): Promise<DesktopSyncStatus>;

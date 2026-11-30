@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { AppConfig } from '../../config/app-config.service';
-import { KeyRing, blindIndex, decryptField, encryptField, parseKeyRing } from './field-crypto';
+import {
+  KeyRing,
+  blindIndex,
+  decryptBytes,
+  decryptField,
+  encryptBytes,
+  encryptField,
+  parseKeyRing,
+} from './field-crypto';
 
 @Injectable()
 export class CryptoService {
@@ -18,6 +26,14 @@ export class CryptoService {
 
   decrypt(payload: Uint8Array): string {
     return decryptField(this.ring, payload);
+  }
+
+  encryptBytes(plain: Uint8Array): Buffer {
+    return encryptBytes(this.ring, plain);
+  }
+
+  decryptBytes(payload: Uint8Array): Buffer {
+    return decryptBytes(this.ring, payload);
   }
 
   blindIndex(value: string): string {

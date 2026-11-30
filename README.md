@@ -85,6 +85,15 @@ Essai complet contre un serveur local de démonstration :
 WCS_RH_E2E_URL=http://localhost:3000 pnpm --filter @wcs-rh/desktop test
 ```
 
+## Contrats et documents
+
+Les contrats sont produits en Word à partir des modèles publiés (écran « Modèles de contrat »).
+Le PDF demande le service Gotenberg, inclus dans `docker compose up`. En local, lancez-le avec
+`docker compose -f docker-compose.dev.yml --profile pdf up -d` et mettez
+`GOTENBERG_URL=http://127.0.0.1:3100` dans `apps/api/.env` ; sans lui, seul le Word est produit.
+La raison sociale imprimée sur les contrats vient de `COMPANY_LEGAL_NAME` [À CONFIRMER].
+Voir [ADR 0008](docs/architecture/adr/0008-contrats-modeles-regles.md).
+
 ## Points [À CONFIRMER]
 
 Tout ce qui dépend d'une décision de WCS reste paramétrable, jamais codé en dur :

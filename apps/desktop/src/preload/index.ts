@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('wcsDesktop', {
       ipcRenderer.invoke(IPC.apiRequest, method, path, body),
     download: (path: string, fileName: string) =>
       ipcRenderer.invoke(IPC.apiDownload, path, fileName),
+    upload: (path: string, fileName: string, data: ArrayBuffer) =>
+      ipcRenderer.invoke(IPC.apiUpload, path, fileName, data),
   },
   sync: {
     status: () => ipcRenderer.invoke(IPC.syncStatus),

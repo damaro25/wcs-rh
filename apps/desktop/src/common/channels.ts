@@ -7,6 +7,7 @@ export const IPC = {
   authChangePassword: 'wcs:auth-change-password',
   apiRequest: 'wcs:api-request',
   apiDownload: 'wcs:api-download',
+  apiUpload: 'wcs:api-upload',
   syncStatus: 'wcs:sync-status',
   syncNow: 'wcs:sync-now',
   syncAcknowledge: 'wcs:sync-acknowledge',

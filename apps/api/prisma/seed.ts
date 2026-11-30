@@ -9,6 +9,7 @@ import { DEFAULT_RULE_PARAMS, RULE_DOMAINS, newId } from '@wcs-rh/shared';
 import * as argon2 from 'argon2';
 import { ARGON2_OPTIONS } from '../src/auth/password.service';
 import { blindIndex, encryptField, parseKeyRing } from '../src/common/crypto/field-crypto';
+import { seedContracts } from './seed-contracts';
 
 /** Shared demo password, documented in the README. Never valid in production (seed refuses to run there). */
 export const DEMO_PASSWORD = 'Simandou-2026';
@@ -431,6 +432,28 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
       },
     });
   }
+
+  // Contract templates and one signed contract per active employee (module 2).
+  const categoryOf = new Map(
+    [...departmentsBySite.values()]
+      .flat()
+      .flatMap((d) => d.positions.map((p) => [p.id, p.category])),
+  );
+  const leaverIds = new Set(leavers.map((r) => r.id));
+  await seedContracts(
+    prisma,
+    keyRing,
+    rows.map((r) => ({
+      id: r.id!,
+      population: r.population,
+      hireDate: r.hireDate as Date,
+      positionCategory: (r.positionId && categoryOf.get(r.positionId)) || 'WORKER',
+      baseSalaryEnc: (r.baseSalaryEnc as Uint8Array | null) ?? null,
+      salaryCurrency: r.salaryCurrency ?? null,
+      active: !leaverIds.has(r.id!),
+    })),
+    new Date().toISOString().slice(0, 10),
+  );
 
   return { siteIds, users, managerEmployeeId };
 }
