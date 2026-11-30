@@ -125,6 +125,23 @@ export class ApiClient {
     }
   }
 
+  /** Sends a file as the raw request body, its name in the X-File-Name header. */
+  async upload<T>(path: string, fileName: string, data: Buffer): Promise<T> {
+    assertSafePath(path);
+    const file = { fileName, data };
+    try {
+      return await this.send<T>('POST', path, undefined, true, 'json', file);
+    } catch (error) {
+      if (!(error instanceof BridgeError) || error.status !== 401) throw error;
+      const outcome = await this.refresh();
+      if (outcome !== 'ok') {
+        if (outcome === 'refused') this.onSessionExpired();
+        throw outcome === 'unreachable' ? networkError() : error;
+      }
+      return this.send<T>('POST', path, undefined, true, 'json', file);
+    }
+  }
+
   /** True when the server answers its health check. */
   async ping(timeoutMs = 5000): Promise<boolean> {
     try {
@@ -172,6 +189,7 @@ export class ApiClient {
     body: unknown,
     withToken: boolean,
     as: 'json' | 'binary' = 'json',
+    file?: { fileName: string; data: Buffer },
   ): Promise<T> {
     const headers: Record<string, string> = {
       Accept: as === 'binary' ? '*/*' : 'application/json',
@@ -179,14 +197,23 @@ export class ApiClient {
       'X-Device-Id': this.deviceId,
     };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (file) {
+      headers['Content-Type'] = 'application/octet-stream';
+      headers['X-File-Name'] = encodeURIComponent(file.fileName);
+    }
     if (withToken && this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`;
     let res: Response;
     try {
       res = await this.fetchImpl(`${this.serverUrl}/api/v1${path}`, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(30_000),
+        body: file
+          ? new Uint8Array(file.data)
+          : body === undefined
+            ? undefined
+            : JSON.stringify(body),
+        // A 15 MB scan over a site link can take a while.
+        signal: AbortSignal.timeout(file ? 180_000 : 30_000),
       });
     } catch {
       throw networkError();

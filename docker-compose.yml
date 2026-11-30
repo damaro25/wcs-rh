@@ -1,4 +1,4 @@
-# WCS-RH server stack: PostgreSQL, API, Nginx (web interface + TLS), nightly backups.
+# WCS-RH server stack: PostgreSQL, API, PDF converter (Gotenberg), Nginx (web interface + TLS), nightly backups.
 # Usage: cp .env.docker.example .env, fill the secrets, add certificates to infra/nginx/certs,
 # then: docker compose up -d --build
 name: wcs-rh
@@ -41,6 +41,14 @@ services:
       CORS_ORIGINS: https://${SERVER_NAME:-localhost}
       COOKIE_SECURE: 'true'
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      GOTENBERG_URL: http://gotenberg:3000
+      COMPANY_LEGAL_NAME: ${COMPANY_LEGAL_NAME:-Winning Consortium Simandou}
+
+  # Turns generated Word contracts into PDF (LibreOffice inside). Reachable only by the API.
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    restart: unless-stopped
+    command: ['gotenberg', '--api-timeout=60s', '--libreoffice-auto-start=true']
 
   web:
     build:

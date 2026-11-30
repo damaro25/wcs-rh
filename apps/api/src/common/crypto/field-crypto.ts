@@ -35,24 +35,33 @@ export function parseKeyRing(spec: string): KeyRing {
   return { current, keys };
 }
 
-export function encryptField(ring: KeyRing, plaintext: string): Buffer {
+export function encryptBytes(ring: KeyRing, plain: Uint8Array): Buffer {
   const key = ring.keys.get(ring.current);
   if (!key) throw new Error('Current encryption key missing');
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const ciphertext = Buffer.concat([cipher.update(plain), cipher.final()]);
   return Buffer.concat([Buffer.from([ring.current]), iv, cipher.getAuthTag(), ciphertext]);
 }
 
-export function decryptField(ring: KeyRing, payload: Uint8Array): string {
+export function decryptBytes(ring: KeyRing, payload: Uint8Array): Buffer {
   const buf = Buffer.from(payload);
-  if (buf.length < 30) throw new Error('Encrypted payload too short');
+  if (buf.length < 29) throw new Error('Encrypted payload too short');
   const version = buf.readUInt8(0);
   const key = ring.keys.get(version);
   if (!key) throw new Error(`No key for encryption version ${version}`);
   const decipher = createDecipheriv('aes-256-gcm', key, buf.subarray(1, 13));
   decipher.setAuthTag(buf.subarray(13, 29));
-  return Buffer.concat([decipher.update(buf.subarray(29)), decipher.final()]).toString('utf8');
+  return Buffer.concat([decipher.update(buf.subarray(29)), decipher.final()]);
+}
+
+export function encryptField(ring: KeyRing, plaintext: string): Buffer {
+  return encryptBytes(ring, Buffer.from(plaintext, 'utf8'));
+}
+
+export function decryptField(ring: KeyRing, payload: Uint8Array): string {
+  if (payload.length < 30) throw new Error('Encrypted payload too short');
+  return decryptBytes(ring, payload).toString('utf8');
 }
 
 /** Normalises then hashes a value so that "GN 123-456" and "gn123456" match. */

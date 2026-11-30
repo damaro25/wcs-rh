@@ -70,6 +70,10 @@ export class HttpGateway implements DataGateway {
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
+  upload<T>(path: string, file: File): Promise<T> {
+    return this.request<T>('POST', path, file);
+  }
+
   onSessionExpired(listener: () => void): () => void {
     this.expiredListeners.add(listener);
     return () => this.expiredListeners.delete(listener);
@@ -119,7 +123,11 @@ export class HttpGateway implements DataGateway {
     const headers: Record<string, string> = {
       Accept: as === 'blob' ? '*/*' : 'application/json',
     };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isFile = typeof Blob !== 'undefined' && body instanceof Blob;
+    if (isFile) {
+      headers['Content-Type'] = 'application/octet-stream';
+      headers['X-File-Name'] = encodeURIComponent((body as File).name ?? 'fichier');
+    } else if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (withToken && this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`;
     let res: Response;
     try {
@@ -127,7 +135,7 @@ export class HttpGateway implements DataGateway {
         method,
         headers,
         credentials: 'include',
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: isFile ? (body as Blob) : body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
       throw ApiError.network();

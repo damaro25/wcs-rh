@@ -19,6 +19,8 @@ export interface DataGateway {
   patch<T>(path: string, body?: unknown): Promise<T>;
   /** Downloads a file (Excel export) and hands it to the user: browser download or save dialog. */
   download(path: string, query: Query | undefined, fileName: string): Promise<void>;
+  /** Sends a file (Word template, signed copy) as the raw body of a POST. */
+  upload<T>(path: string, file: File): Promise<T>;
   /** Called when the session can no longer be refreshed. */
   onSessionExpired(listener: () => void): () => void;
 }
@@ -31,4 +33,15 @@ export function toQueryString(query?: Query): string {
   }
   const text = params.toString();
   return text ? `?${text}` : '';
+}
+
+/** File name the desktop app accepts: letters, digits, spaces, dots, dashes and underscores. */
+export function safeFileName(name: string): string {
+  const dot = name.lastIndexOf('.');
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
+  const base = (dot > 0 ? name.slice(0, dot) : name)
+    .replace(/[^\p{L}\p{N} ._-]/gu, '_')
+    .replace(/^\.+/, '')
+    .slice(0, 100);
+  return `${base || 'fichier'}.${ext}`;
 }

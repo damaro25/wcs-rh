@@ -196,6 +196,67 @@ describe('permission matrix on every guarded route', () => {
     { method: 'post', url: '/api/v1/users', permission: 'user:manage' },
     { method: 'get', url: '/api/v1/audit', permission: 'audit:read' },
     { method: 'get', url: '/api/v1/audit/verify', permission: 'audit:read' },
+    {
+      method: 'get',
+      url: '/api/v1/contracts?employeeId=00000000-0000-7000-8000-000000000000',
+      permission: 'contract:read',
+    },
+    { method: 'post', url: '/api/v1/contracts', permission: 'contract:write' },
+    {
+      method: 'patch',
+      url: '/api/v1/contracts/00000000-0000-7000-8000-000000000000',
+      permission: 'contract:write',
+    },
+    { method: 'get', url: '/api/v1/contracts/deadlines', permission: 'contract:read' },
+    {
+      method: 'get',
+      url: '/api/v1/contracts/conversions?from=2026-01-01&to=2026-12-31',
+      permission: 'contract:read',
+    },
+    {
+      method: 'post',
+      url: '/api/v1/contracts/00000000-0000-7000-8000-000000000000/generate',
+      permission: 'contract:write',
+    },
+    {
+      method: 'post',
+      url: '/api/v1/contracts/00000000-0000-7000-8000-000000000000/signed',
+      permission: 'contract:write',
+    },
+    {
+      method: 'post',
+      url: '/api/v1/contracts/00000000-0000-7000-8000-000000000000/cancel',
+      permission: 'contract:approve',
+    },
+    {
+      method: 'post',
+      url: '/api/v1/contracts/00000000-0000-7000-8000-000000000000/decisions',
+      permission: 'contract:write',
+    },
+    {
+      method: 'post',
+      url: '/api/v1/contracts/00000000-0000-7000-8000-000000000000/amendments',
+      permission: 'contract:write',
+    },
+    { method: 'get', url: '/api/v1/contract-templates', permission: 'template:read' },
+    { method: 'post', url: '/api/v1/contract-templates', permission: 'template:manage' },
+    {
+      method: 'post',
+      url: '/api/v1/contract-templates/00000000-0000-7000-8000-000000000000/versions',
+      permission: 'template:manage',
+    },
+    {
+      method: 'post',
+      url: '/api/v1/contract-templates/versions/00000000-0000-7000-8000-000000000000/publish',
+      permission: 'template:manage',
+    },
+    { method: 'get', url: '/api/v1/contract-rules', permission: 'contract:read' },
+    { method: 'post', url: '/api/v1/contract-rules', permission: 'rule:approve' },
+    {
+      method: 'post',
+      url: '/api/v1/contract-rules/00000000-0000-7000-8000-000000000000/validate',
+      permission: 'rule:approve',
+    },
   ];
   const logins: Record<Role, string> = {
     SUPER_ADMIN: 'admin',

@@ -4,8 +4,8 @@
 // - Business data lives in schema "app", the append-only audit trail in schema "audit".
 
 generator client {
-  provider        = "prisma-client-js"
-  binaryTargets   = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -181,11 +181,12 @@ model Employee {
   deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz(3)
 
   movements   EmployeeMovement[]
-  site        Site         @relation(fields: [siteId], references: [id])
-  department  Department?  @relation(fields: [departmentId], references: [id])
-  position    Position?    @relation(fields: [positionId], references: [id])
-  manager     Employee?    @relation("ManagerReports", fields: [managerId], references: [id])
-  reports     Employee[]   @relation("ManagerReports")
+  contracts   EmploymentContract[]
+  site        Site                 @relation(fields: [siteId], references: [id])
+  department  Department?          @relation(fields: [departmentId], references: [id])
+  position    Position?            @relation(fields: [positionId], references: [id])
+  manager     Employee?            @relation("ManagerReports", fields: [managerId], references: [id])
+  reports     Employee[]           @relation("ManagerReports")
   userAccount UserAccount?
 
   @@index([siteId, status])
@@ -390,5 +391,213 @@ model SyncConflict {
   @@index([status, siteId])
   @@index([rowId])
   @@map("sync_conflict")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Contracts and deadlines (module 2, stories CT-01 to CT-05)
+// ---------------------------------------------------------------------------
+
+enum ContractType {
+  CDI
+  CDD
+  DAILY
+
+  @@schema("app")
+}
+
+enum ContractKind {
+  INITIAL
+  RENEWAL
+  CONVERSION
+
+  @@schema("app")
+}
+
+enum ContractStatus {
+  DRAFT
+  SENT_FOR_SIGNATURE
+  SIGNED
+  CANCELLED
+
+  @@schema("app")
+}
+
+enum TemplateKind {
+  CONTRACT
+  AMENDMENT
+
+  @@schema("app")
+}
+
+enum TemplateVersionStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+
+  @@schema("app")
+}
+
+enum DeadlineKind {
+  TRIAL_END
+  CONTRACT_END
+
+  @@schema("app")
+}
+
+enum ContractDecisionType {
+  CONFIRM
+  EXTEND_TRIAL
+  END_TRIAL
+  RENEW
+  CONVERT
+  NOT_RENEW
+
+  @@schema("app")
+}
+
+/// File kept in the database, encrypted with the data keys (templates, generated documents, signed copies).
+model StoredFile {
+  id        String   @id @db.Uuid
+  fileName  String   @map("file_name") @db.VarChar(200)
+  mimeType  String   @map("mime_type") @db.VarChar(120)
+  size      Int
+  /// SHA-256 of the clear content, to detect duplicates and check integrity.
+  sha256    String   @db.Char(64)
+  /// AES-256-GCM encrypted content.
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String?  @map("created_by") @db.Uuid
+
+  @@map("stored_file")
+  @@schema("app")
+}
+
+model ContractTemplate {
+  id           String        @id @db.Uuid
+  code         String        @db.VarChar(30)
+  name         String        @db.VarChar(150)
+  kind         TemplateKind
+  contractType ContractType? @map("contract_type")
+  language     Locale
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy    String?       @map("created_by") @db.Uuid
+
+  versions ContractTemplateVersion[]
+
+  @@unique([code, language])
+  @@map("contract_template")
+  @@schema("app")
+}
+
+/// A template is versioned: a document keeps the version that produced it (CT-01).
+model ContractTemplateVersion {
+  id          String                @id @db.Uuid
+  templateId  String                @map("template_id") @db.Uuid
+  version     Int
+  status      TemplateVersionStatus @default(DRAFT)
+  fileId      String                @map("file_id") @db.Uuid
+  /// Merge fields found in the document.
+  fields      String[]
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String?               @map("created_by") @db.Uuid
+  publishedAt DateTime?             @map("published_at") @db.Timestamptz(3)
+  publishedBy String?               @map("published_by") @db.Uuid
+
+  template ContractTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([templateId, version])
+  @@map("contract_template_version")
+  @@schema("app")
+}
+
+model EmploymentContract {
+  id                 String         @id @db.Uuid
+  employeeId         String         @map("employee_id") @db.Uuid
+  /// Order of the contract for this employee, starting at 1; the contract number derives from it.
+  sequence           Int
+  type               ContractType
+  kind               ContractKind
+  status             ContractStatus @default(DRAFT)
+  startDate          DateTime       @map("start_date") @db.Date
+  endDate            DateTime?      @map("end_date") @db.Date
+  trialMonths        Decimal?       @map("trial_months") @db.Decimal(4, 1)
+  trialEndDate       DateTime?      @map("trial_end_date") @db.Date
+  trialExtended      Boolean        @default(false) @map("trial_extended")
+  /// Job category when the contract was made: it selects the trial period rule.
+  positionCategory   String?        @map("position_category") @db.VarChar(20)
+  baseSalaryEnc      Bytes?         @map("base_salary_enc")
+  salaryCurrency     Currency?      @map("salary_currency")
+  previousContractId String?        @map("previous_contract_id") @db.Uuid
+  /// Rule versions the contract was checked against.
+  fixedTermRuleId    String?        @map("fixed_term_rule_id") @db.Uuid
+  trialRuleId        String?        @map("trial_rule_id") @db.Uuid
+  derogationReason   String?        @map("derogation_reason") @db.VarChar(1000)
+  derogationBy       String?        @map("derogation_by") @db.Uuid
+  derogationAt       DateTime?      @map("derogation_at") @db.Timestamptz(3)
+  templateVersionId  String?        @map("template_version_id") @db.Uuid
+  docxFileId         String?        @map("docx_file_id") @db.Uuid
+  pdfFileId          String?        @map("pdf_file_id") @db.Uuid
+  signedFileId       String?        @map("signed_file_id") @db.Uuid
+  sentAt             DateTime?      @map("sent_at") @db.Timestamptz(3)
+  signedAt           DateTime?      @map("signed_at") @db.Timestamptz(3)
+  cancelledAt        DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason       String?        @map("cancel_reason") @db.VarChar(500)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy          String?        @map("created_by") @db.Uuid
+  updatedAt          DateTime       @default(now()) @map("updated_at") @db.Timestamptz(3)
+  rowVersion         BigInt         @default(0) @map("row_version")
+
+  employee   Employee            @relation(fields: [employeeId], references: [id])
+  amendments ContractAmendment[]
+  decisions  ContractDecision[]
+
+  @@unique([employeeId, sequence])
+  @@index([status, endDate])
+  @@index([status, trialEndDate])
+  @@map("employment_contract")
+  @@schema("app")
+}
+
+model ContractAmendment {
+  id                String         @id @db.Uuid
+  contractId        String         @map("contract_id") @db.Uuid
+  sequence          Int
+  effectiveDate     DateTime       @map("effective_date") @db.Date
+  description       String         @db.VarChar(2000)
+  baseSalaryEnc     Bytes?         @map("base_salary_enc")
+  salaryCurrency    Currency?      @map("salary_currency")
+  status            ContractStatus @default(DRAFT)
+  templateVersionId String?        @map("template_version_id") @db.Uuid
+  docxFileId        String?        @map("docx_file_id") @db.Uuid
+  pdfFileId         String?        @map("pdf_file_id") @db.Uuid
+  signedFileId      String?        @map("signed_file_id") @db.Uuid
+  signedAt          DateTime?      @map("signed_at") @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String?        @map("created_by") @db.Uuid
+
+  contract EmploymentContract @relation(fields: [contractId], references: [id])
+
+  @@unique([contractId, sequence])
+  @@map("contract_amendment")
+  @@schema("app")
+}
+
+/// What was decided at a trial or contract end, by whom and when (CT-04). Append-only.
+model ContractDecision {
+  id               String               @id @db.Uuid
+  contractId       String               @map("contract_id") @db.Uuid
+  deadline         DeadlineKind
+  decision         ContractDecisionType
+  note             String?              @db.VarChar(1000)
+  resultContractId String?              @map("result_contract_id") @db.Uuid
+  decidedAt        DateTime             @default(now()) @map("decided_at") @db.Timestamptz(3)
+  decidedBy        String?              @map("decided_by") @db.Uuid
+
+  contract EmploymentContract @relation(fields: [contractId], references: [id])
+
+  @@unique([contractId, deadline, decidedAt])
+  @@index([contractId, deadline])
+  @@map("contract_decision")
   @@schema("app")
 }

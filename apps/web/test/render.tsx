@@ -21,6 +21,7 @@ export function fakeGateway(overrides: Partial<DataGateway> = {}): DataGateway {
     post: vi.fn(),
     patch: vi.fn(),
     download: vi.fn().mockResolvedValue(undefined),
+    upload: vi.fn(),
     onSessionExpired: () => () => undefined,
     ...overrides,
   };

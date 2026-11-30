@@ -1,7 +1,10 @@
 import { AppShell, Burger, Button, Group, NavLink, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
+  IconCalendarDue,
   IconDashboard,
+  IconFileText,
+  IconGavel,
   IconGitMerge,
   IconLogout,
   IconShieldCheck,
@@ -20,7 +23,8 @@ interface NavItem {
   to: string;
   labelKey: string;
   icon: ReactNode;
-  permission?: Permission;
+  /** Every permission listed is required. */
+  permission?: Permission | Permission[];
 }
 
 const NAV: NavItem[] = [
@@ -30,6 +34,24 @@ const NAV: NavItem[] = [
     labelKey: 'nav.employees',
     icon: <IconUsersGroup size={20} />,
     permission: 'employee:read',
+  },
+  {
+    to: '/deadlines',
+    labelKey: 'nav.deadlines',
+    icon: <IconCalendarDue size={20} />,
+    permission: 'contract:read',
+  },
+  {
+    to: '/contract-templates',
+    labelKey: 'nav.templates',
+    icon: <IconFileText size={20} />,
+    permission: 'template:read',
+  },
+  {
+    to: '/contract-rules',
+    labelKey: 'nav.rules',
+    icon: <IconGavel size={20} />,
+    permission: ['contract:read', 'template:read'],
   },
   {
     to: '/conflicts',
@@ -76,21 +98,23 @@ export function AppLayout() {
       <AppShell.Navbar p="sm">
         <Stack justify="space-between" h="100%">
           <Stack gap={4}>
-            {NAV.filter((item) => !item.permission || can(item.permission)).map((item) => (
-              <NavLink
-                key={item.to}
-                component={Link}
-                to={item.to}
-                label={t(item.labelKey)}
-                leftSection={item.icon}
-                active={
-                  item.to === '/'
-                    ? location.pathname === '/'
-                    : location.pathname.startsWith(item.to)
-                }
-                onClick={close}
-              />
-            ))}
+            {NAV.filter((item) => [item.permission ?? []].flat().every((p) => can(p))).map(
+              (item) => (
+                <NavLink
+                  key={item.to}
+                  component={Link}
+                  to={item.to}
+                  label={t(item.labelKey)}
+                  leftSection={item.icon}
+                  active={
+                    item.to === '/'
+                      ? location.pathname === '/'
+                      : location.pathname.startsWith(item.to)
+                  }
+                  onClick={close}
+                />
+              ),
+            )}
           </Stack>
           <Button
             variant="subtle"

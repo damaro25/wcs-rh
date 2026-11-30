@@ -46,6 +46,7 @@ import {
   IdentityFields,
 } from '../components/EmployeeFields';
 import { FormStack } from '../components/FormStack';
+import { ContractsCard } from '../components/contracts/ContractsCard';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { apiFieldErrors, fieldErrors, todayIso } from '../forms';
 
@@ -192,6 +193,8 @@ export function EmployeeDetailPage() {
           />
         </Card>
       </SimpleGrid>
+
+      {can('contract:read') && <ContractsCard employee={e} />}
 
       <Card withBorder>
         <Group justify="space-between" mb="sm">

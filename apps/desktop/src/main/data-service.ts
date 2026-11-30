@@ -104,6 +104,11 @@ export class DataService {
     return this.api.download(path);
   }
 
+  /** Files (signed copies, Word templates) are sent to the server at once: never kept offline. */
+  upload(path: string, fileName: string, data: Buffer): Promise<unknown> {
+    return this.api.upload(path, fileName, data);
+  }
+
   acknowledge(opId: string): boolean {
     const user = this.currentUser();
     return Boolean(user && this.offline?.store.acknowledge(user.id, opId));

@@ -4,6 +4,7 @@ export * from './common/locale';
 export * from './rbac';
 export * from './auth';
 export * from './employees';
+export * from './contracts';
 export * from './rules';
 export * from './sync';
 export * from './i18n';

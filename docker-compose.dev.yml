@@ -17,5 +17,13 @@ services:
       timeout: 3s
       retries: 30
 
+  # Optional PDF converter: docker compose -f docker-compose.dev.yml --profile pdf up -d gotenberg
+  # then GOTENBERG_URL=http://127.0.0.1:3100 in apps/api/.env
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    profiles: ['pdf']
+    ports:
+      - '127.0.0.1:3100:3000'
+
 volumes:
   pgdata-dev:

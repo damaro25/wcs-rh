@@ -5,6 +5,9 @@ import { AppLayout } from './components/AppLayout';
 import { RequirePermission } from './components/RequirePermission';
 import { AuditPage } from './pages/AuditPage';
 import { ConflictsPage } from './pages/ConflictsPage';
+import { ContractRulesPage } from './pages/ContractRulesPage';
+import { DeadlinesPage } from './pages/DeadlinesPage';
+import { TemplatesPage } from './pages/TemplatesPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EmployeeCreatePage } from './pages/EmployeeCreatePage';
@@ -51,6 +54,30 @@ export function App() {
           element={
             <RequirePermission permission="employee:read">
               <EmployeeDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="deadlines"
+          element={
+            <RequirePermission permission="contract:read">
+              <DeadlinesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="contract-templates"
+          element={
+            <RequirePermission permission="template:read">
+              <TemplatesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="contract-rules"
+          element={
+            <RequirePermission permission="contract:read">
+              <ContractRulesPage />
             </RequirePermission>
           }
         />

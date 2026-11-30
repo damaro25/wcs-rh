@@ -4,7 +4,9 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
+import { MAX_UPLOAD_BYTES } from '@wcs-rh/shared';
 import { AppModule } from './app.module';
+import { UPLOAD_CONTENT_TYPES } from './contracts/uploaded-file';
 import { AppConfig } from './config/app-config.service';
 
 export const API_PREFIX = 'api/v1';
@@ -19,6 +21,17 @@ export async function createApp(
     { bufferLogs: true, logger: options.logger === false ? false : undefined },
   );
   if (options.logger !== false) app.useLogger(app.get(Logger));
+
+  // File uploads arrive as the raw request body (Word templates, signed copies), up to 15 MB.
+  // JSON bodies keep the 1 MB limit.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addContentTypeParser(
+      UPLOAD_CONTENT_TYPES,
+      { parseAs: 'buffer', bodyLimit: MAX_UPLOAD_BYTES },
+      (_req, body, done) => done(null, body),
+    );
 
   const config = app.get(AppConfig);
   await app.register(fastifyCookie);

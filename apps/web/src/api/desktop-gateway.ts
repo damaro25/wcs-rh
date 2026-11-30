@@ -1,7 +1,7 @@
 import type { ChangePasswordRequest, SessionUser } from '@wcs-rh/shared';
 import type { DesktopBridge } from '../desktop/bridge';
 import { ApiError, toApiError } from './errors';
-import { type DataGateway, type Query, toQueryString } from './gateway';
+import { type DataGateway, type Query, safeFileName, toQueryString } from './gateway';
 
 /** Desktop gateway: every call crosses the IPC bridge; tokens never reach the renderer. */
 export class DesktopGateway implements DataGateway {
@@ -41,6 +41,13 @@ export class DesktopGateway implements DataGateway {
 
   async download(path: string, query: Query | undefined, fileName: string): Promise<void> {
     await this.wrap(() => this.bridge.api.download(`${path}${toQueryString(query)}`, fileName));
+  }
+
+  async upload<T>(path: string, file: File): Promise<T> {
+    const data = await file.arrayBuffer();
+    return this.wrap(
+      () => this.bridge.api.upload(path, safeFileName(file.name), data) as Promise<T>,
+    );
   }
 
   onSessionExpired(listener: () => void): () => void {

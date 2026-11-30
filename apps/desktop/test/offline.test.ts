@@ -607,6 +607,8 @@ describe('download file names', () => {
   it('accepts plain names with a known extension only', () => {
     expect(isSafeFileName('employes_2026-12-01.xlsx')).toBe(true);
     expect(isSafeFileName('Employés Kalia.pdf')).toBe(true);
+    expect(isSafeFileName('WCS000123-C02.docx')).toBe(true);
+    expect(isSafeFileName('scan contrat.JPG')).toBe(true);
     expect(isSafeFileName('../evil.xlsx')).toBe(false);
     expect(isSafeFileName('C:\\Windows\\x.xlsx')).toBe(false);
     expect(isSafeFileName('run.exe')).toBe(false);
