@@ -1,0 +1,21 @@
+# Development database only (used by scripts/dev.sh and scripts/dev.ps1). Never for production.
+name: wcs-rh-dev
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: wcs_rh
+      POSTGRES_USER: wcs_rh
+      POSTGRES_PASSWORD: wcs_rh_dev
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+    ports:
+      - '127.0.0.1:5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U wcs_rh -d wcs_rh']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata-dev:
