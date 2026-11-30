@@ -1,0 +1,43 @@
+{
+  "name": "@wcs-rh/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "WCS-RH web interface (React, Mantine). Also packaged inside the desktop app.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:desktop": "vite build --mode desktop --outDir ../desktop/renderer",
+    "preview": "vite preview",
+    "lint": "eslint src test",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mantine/core": "7.17.8",
+    "@mantine/hooks": "7.17.8",
+    "@mantine/notifications": "7.17.8",
+    "@tabler/icons-react": "3.54.0",
+    "@tanstack/react-query": "5.108.4",
+    "@wcs-rh/shared": "workspace:*",
+    "i18next": "24.2.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-i18next": "15.7.4",
+    "react-router-dom": "6.30.6"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "6.10.0",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "4.7.0",
+    "jsdom": "25.0.1",
+    "postcss": "8.5.6",
+    "postcss-preset-mantine": "1.18.0",
+    "postcss-simple-vars": "7.0.1",
+    "typescript": "5.7.3",
+    "vite": "7.3.8",
+    "vitest": "3.2.7"
+  }
+}

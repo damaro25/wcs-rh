@@ -1,0 +1,22 @@
+node_modules/
+dist/
+out/
+release/
+coverage/
+.turbo/
+*.log
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+playwright-report/
+test-results/
+.DS_Store
+test/integration/.seed-result.json
+
+# Server stack
+backups/
+updates/
+infra/nginx/certs/*.pem

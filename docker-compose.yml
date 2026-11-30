@@ -1,0 +1,81 @@
+# WCS-RH server stack: PostgreSQL, API, Nginx (web interface + TLS), nightly backups.
+# Usage: cp .env.docker.example .env, fill the secrets, add certificates to infra/nginx/certs,
+# then: docker compose up -d --build
+name: wcs-rh
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wcs_rh
+      POSTGRES_USER: wcs_rh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Reachable only from this machine (for maintenance and pg_restore), never from the network.
+    ports:
+      - '127.0.0.1:5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U wcs_rh -d wcs_rh']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    image: wcs-rh-api:${WCS_RH_VERSION:-local}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://wcs_rh:${POSTGRES_PASSWORD}@postgres:5432/wcs_rh
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+      DATA_ENCRYPTION_KEYS: ${DATA_ENCRYPTION_KEYS:?set DATA_ENCRYPTION_KEYS in .env}
+      DATA_HMAC_KEY: ${DATA_HMAC_KEY:?set DATA_HMAC_KEY in .env}
+      CORS_ORIGINS: https://${SERVER_NAME:-localhost}
+      COOKIE_SECURE: 'true'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    image: wcs-rh-web:${WCS_RH_VERSION:-local}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      SERVER_NAME: ${SERVER_NAME:-localhost}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./infra/nginx/certs:/etc/nginx/certs:ro
+      - ./updates:/usr/share/nginx/updates:ro
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: wcs_rh
+      PGUSER: wcs_rh
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      TZ: Africa/Conakry
+    volumes:
+      - ./backups:/backups
+      - ./infra/scripts/backup.sh:/backup.sh:ro
+    entrypoint: ['/bin/sh', '/backup.sh']
+
+volumes:
+  pgdata:

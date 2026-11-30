@@ -1,0 +1,13 @@
+node_modules
+dist
+out
+release
+coverage
+pnpm-lock.yaml
+apps/api/prisma/migrations
+*.inc
+*.template
+*.sql
+*.Dockerfile
+.github/
+apps/desktop/renderer

@@ -1,0 +1,31 @@
+# Windows installer for WCS-RH. Code signing reads CSC_LINK / CSC_KEY_PASSWORD from the CI secrets.
+appId: gn.wcs.rh
+productName: WCS-RH
+copyright: WCS - Direction des ressources humaines
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - renderer/**
+  - package.json
+asarUnpack:
+  - '**/node_modules/better-sqlite3-multiple-ciphers/**'
+npmRebuild: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  # [À CONFIRMER] Signing certificate (EV recommended) to be bought by WCS.
+  signtoolOptions:
+    publisherName: WCS
+nsis:
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: WCS-RH
+publish:
+  # [À CONFIRMER] Update server. Overridden at runtime by updateUrl in config.json.
+  provider: generic
+  url: https://rh.wcs.local/updates/
