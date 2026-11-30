@@ -4,6 +4,16 @@ import type { SecretStore } from './secret-store';
 
 const REFRESH_SECRET = 'refresh-token';
 
+type RefreshOutcome = 'ok' | 'refused' | 'unreachable';
+
+export function networkError(): BridgeError {
+  return new BridgeError(0, { code: 'NETWORK', message: 'errors.network' });
+}
+
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof BridgeError && error.status === 0;
+}
+
 /**
  * Error carried across IPC. Electron only keeps the message of a thrown error, so the HTTP status
  * and body travel as trailing JSON, which the renderer's DesktopGateway parses back.
@@ -37,7 +47,7 @@ export function assertSafePath(path: string): void {
  */
 export class ApiClient {
   private accessToken: string | null = null;
-  private refreshing: Promise<boolean> | null = null;
+  private refreshing: Promise<RefreshOutcome> | null = null;
 
   constructor(
     private readonly serverUrl: string,
@@ -53,9 +63,15 @@ export class ApiClient {
     return res.user;
   }
 
+  /**
+   * Resumes the session kept from the last run. Returns null when there is none or the server
+   * refused it, and throws a network BridgeError when the server cannot be reached.
+   */
   async restore(): Promise<SessionUser | null> {
     if (!this.secrets.get(REFRESH_SECRET)) return null;
-    if (!(await this.refresh())) return null;
+    const outcome = await this.refresh();
+    if (outcome === 'unreachable') throw networkError();
+    if (outcome === 'refused') return null;
     return this.request<SessionUser>('GET', '/auth/me');
   }
 
@@ -83,11 +99,29 @@ export class ApiClient {
       return await this.send<T>(method, path, body, true);
     } catch (error) {
       if (!(error instanceof BridgeError) || error.status !== 401) throw error;
-      if (!(await this.refresh())) {
+      const outcome = await this.refresh();
+      if (outcome === 'unreachable') throw networkError();
+      if (outcome === 'refused') {
         this.onSessionExpired();
         throw error;
       }
       return this.send<T>(method, path, body, true);
+    }
+  }
+
+  /** Same as request(), for a file: returns the raw bytes. */
+  async download(path: string): Promise<Buffer> {
+    assertSafePath(path);
+    try {
+      return await this.send<Buffer>('GET', path, undefined, true, 'binary');
+    } catch (error) {
+      if (!(error instanceof BridgeError) || error.status !== 401) throw error;
+      const outcome = await this.refresh();
+      if (outcome !== 'ok') {
+        if (outcome === 'refused') this.onSessionExpired();
+        throw outcome === 'unreachable' ? networkError() : error;
+      }
+      return this.send<Buffer>('GET', path, undefined, true, 'binary');
     }
   }
 
@@ -108,21 +142,23 @@ export class ApiClient {
     if (res.refreshToken) this.secrets.set(REFRESH_SECRET, res.refreshToken);
   }
 
-  private refresh(): Promise<boolean> {
-    this.refreshing ??= (async () => {
+  private refresh(): Promise<RefreshOutcome> {
+    this.refreshing ??= (async (): Promise<RefreshOutcome> => {
       const refreshToken = this.secrets.get(REFRESH_SECRET);
-      if (!refreshToken) return false;
+      if (!refreshToken) return 'refused';
       try {
         this.storeSession(
           await this.send<AuthResponse>('POST', '/auth/refresh', { refreshToken }, false),
         );
-        return true;
+        return 'ok';
       } catch (error) {
-        // Only a definitive refusal ends the session; a network failure keeps the token for later.
-        if (error instanceof BridgeError && error.status === 401)
-          this.secrets.delete(REFRESH_SECRET);
         this.accessToken = null;
-        return false;
+        // Only a definitive refusal ends the session; a network failure keeps the token for later.
+        if (error instanceof BridgeError && error.status === 401) {
+          this.secrets.delete(REFRESH_SECRET);
+          return 'refused';
+        }
+        return 'unreachable';
       }
     })().finally(() => {
       this.refreshing = null;
@@ -135,9 +171,10 @@ export class ApiClient {
     path: string,
     body: unknown,
     withToken: boolean,
+    as: 'json' | 'binary' = 'json',
   ): Promise<T> {
     const headers: Record<string, string> = {
-      Accept: 'application/json',
+      Accept: as === 'binary' ? '*/*' : 'application/json',
       'X-Client-Type': 'desktop',
       'X-Device-Id': this.deviceId,
     };
@@ -152,9 +189,10 @@ export class ApiClient {
         signal: AbortSignal.timeout(30_000),
       });
     } catch {
-      throw new BridgeError(0, { code: 'NETWORK', message: 'errors.network' });
+      throw networkError();
     }
     if (res.status === 204) return undefined as T;
+    if (as === 'binary' && res.ok) return Buffer.from(await res.arrayBuffer()) as T;
     const payload: unknown = await res.json().catch(() => null);
     if (!res.ok) throw new BridgeError(res.status, payload);
     return payload as T;

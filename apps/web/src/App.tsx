@@ -4,8 +4,11 @@ import { useAuth } from './auth/AuthProvider';
 import { AppLayout } from './components/AppLayout';
 import { RequirePermission } from './components/RequirePermission';
 import { AuditPage } from './pages/AuditPage';
+import { ConflictsPage } from './pages/ConflictsPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { EmployeeCreatePage } from './pages/EmployeeCreatePage';
+import { EmployeeDetailPage } from './pages/EmployeeDetailPage';
 import { EmployeesPage } from './pages/EmployeesPage';
 import { LoginPage } from './pages/LoginPage';
 import { UsersPage } from './pages/UsersPage';
@@ -32,6 +35,30 @@ export function App() {
           element={
             <RequirePermission permission="employee:read">
               <EmployeesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="employees/new"
+          element={
+            <RequirePermission permission="employee:create">
+              <EmployeeCreatePage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="employees/:id"
+          element={
+            <RequirePermission permission="employee:read">
+              <EmployeeDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="conflicts"
+          element={
+            <RequirePermission permission="sync.conflict:read">
+              <ConflictsPage />
             </RequirePermission>
           }
         />

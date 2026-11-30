@@ -53,21 +53,43 @@ export class HttpGateway implements DataGateway {
     return this.request<T>('PATCH', path, body ?? {});
   }
 
+  async download(path: string, query: Query | undefined, fileName: string): Promise<void> {
+    const blob = await this.request<Blob>(
+      'GET',
+      `${path}${toQueryString(query)}`,
+      undefined,
+      'blob',
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
   onSessionExpired(listener: () => void): () => void {
     this.expiredListeners.add(listener);
     return () => this.expiredListeners.delete(listener);
   }
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    as: 'json' | 'blob' = 'json',
+  ): Promise<T> {
     try {
-      return await this.raw<T>(method, path, body, true);
+      return await this.raw<T>(method, path, body, true, as);
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 401) throw error;
       if (!(await this.refresh())) {
         this.expiredListeners.forEach((l) => l());
         throw error;
       }
-      return this.raw<T>(method, path, body, true);
+      return this.raw<T>(method, path, body, true, as);
     }
   }
 
@@ -92,8 +114,11 @@ export class HttpGateway implements DataGateway {
     path: string,
     body: unknown,
     withToken: boolean,
+    as: 'json' | 'blob' = 'json',
   ): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = {
+      Accept: as === 'blob' ? '*/*' : 'application/json',
+    };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (withToken && this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`;
     let res: Response;
@@ -108,6 +133,7 @@ export class HttpGateway implements DataGateway {
       throw ApiError.network();
     }
     if (res.status === 204) return undefined as T;
+    if (as === 'blob' && res.ok) return (await res.blob()) as T;
     const payload: unknown = await res.json().catch(() => null);
     if (!res.ok) throw toApiError(res.status, payload);
     return payload as T;

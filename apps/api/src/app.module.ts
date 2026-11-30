@@ -10,6 +10,8 @@ import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { AppConfig } from './config/app-config.service';
 import { AppConfigModule } from './config/config.module';
 import { EmployeesModule } from './employees/employees.module';
+import { SyncModule } from './sync/sync.module';
+import { ReferentialsModule } from './referentials/referentials.module';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PermissionsGuard } from './rbac/permissions.guard';
@@ -49,6 +51,8 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     SitesModule,
     EmployeesModule,
+    SyncModule,
+    ReferentialsModule,
     HealthModule,
   ],
   providers: [

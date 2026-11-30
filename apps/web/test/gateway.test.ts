@@ -57,3 +57,35 @@ describe('HttpGateway', () => {
     });
   });
 });
+
+describe('HttpGateway.download', () => {
+  it('saves the response body under the given file name', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(new Blob(['xlsx']), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const createObjectURL = vi.fn(() => 'blob:wcs');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    await new HttpGateway().download('/employees/export', { lang: 'fr' }, 'employes.xlsx');
+    expect(fetchMock.mock.calls[0]![0]).toContain('/employees/export?lang=fr');
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+    click.mockRestore();
+  });
+
+  it('raises a translated error when the export fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(json(403, { code: 'FORBIDDEN', message: 'errors.forbidden' })),
+    );
+    await expect(
+      new HttpGateway().download('/employees/export', {}, 'x.xlsx'),
+    ).rejects.toMatchObject({
+      status: 403,
+      messageKey: 'errors.forbidden',
+    });
+  });
+});

@@ -12,9 +12,13 @@ Configuration (`%APPDATA%/WCS-RH/config.json`, written by IT at install):
 {
   "serverUrl": "https://rh.example.gn",
   "healthCheckSeconds": 15,
-  "updateUrl": "https://rh.example.gn/updates/"
+  "updateUrl": "https://rh.example.gn/updates/",
+  "offlineLoginDays": 14
 }
 ```
+
+`offlineLoginDays` [À CONFIRMER]: days a person may keep signing in without network after their last
+online sign-in on this computer (0 disables offline sign-in). See ADR 0007 for what works offline.
 
 Development: `pnpm --filter @wcs-rh/web dev` in one terminal, then `pnpm --filter @wcs-rh/desktop dev`
 (set `WCS_RH_SERVER_URL=http://localhost:3000`). Before running Electron locally, rebuild the native

@@ -93,7 +93,7 @@ jobs:
           context: .
           file: infra/docker/api.Dockerfile
           push: ${{ startsWith(github.ref, 'refs/tags/v') }}
-          tags: ghcr.io/${{ github.repository }}/api:${{ github.ref_name == 'main' && 'main' || github.ref_name }}
+          tags: ghcr.io/${{ github.repository }}/api:${{ github.ref_type == 'tag' && github.ref_name || format('ci-{0}', github.sha) }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
       - name: Build (and push on version tags) the web image
@@ -102,7 +102,7 @@ jobs:
           context: .
           file: infra/docker/web.Dockerfile
           push: ${{ startsWith(github.ref, 'refs/tags/v') }}
-          tags: ghcr.io/${{ github.repository }}/web:${{ github.ref_name == 'main' && 'main' || github.ref_name }}
+          tags: ghcr.io/${{ github.repository }}/web:${{ github.ref_type == 'tag' && github.ref_name || format('ci-{0}', github.sha) }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
 

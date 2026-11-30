@@ -1,5 +1,20 @@
 import type { ChangePasswordRequest, SessionUser } from '@wcs-rh/shared';
 
+/** Mirrors SyncStatus in apps/desktop/src/common/channels.ts. */
+export interface DesktopSyncStatus {
+  state: 'synced' | 'pending' | 'offline';
+  pending: number;
+  lastSyncAt: string | null;
+  attention: Array<{
+    opId: string;
+    result: 'rejected' | 'conflict';
+    label: string;
+    fields: string[];
+    error: string | null;
+    createdAt: string;
+  }>;
+}
+
 /** API exposed by the desktop preload script (apps/desktop/src/preload). Absent in a browser. */
 export interface DesktopBridge {
   appInfo(): Promise<{
@@ -16,13 +31,15 @@ export interface DesktopBridge {
   };
   api: {
     request(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<unknown>;
+    /** Downloads a file through the main process, which asks where to save it. */
+    download(path: string, fileName: string): Promise<{ saved: boolean }>;
   };
   sync: {
-    status(): Promise<{
-      state: 'synced' | 'pending' | 'offline';
-      pending: number;
-      lastSyncAt: string | null;
-    }>;
+    status(): Promise<DesktopSyncStatus>;
+    /** Checks the connection and synchronises at once. */
+    syncNow(): Promise<DesktopSyncStatus>;
+    /** Marks a refused offline entry as read. */
+    acknowledge(opId: string): Promise<boolean>;
   };
   onSessionExpired(listener: () => void): () => void;
 }

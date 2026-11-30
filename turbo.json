@@ -23,7 +23,13 @@
     "test:integration": {
       "dependsOn": ["^build"],
       "cache": false,
-      "env": ["DATABASE_URL", "JWT_ACCESS_SECRET", "DATA_ENCRYPTION_KEY", "DATA_HMAC_KEY"]
+      "env": [
+        "TEST_DATABASE_URL",
+        "DATABASE_URL",
+        "JWT_ACCESS_SECRET",
+        "DATA_ENCRYPTION_KEYS",
+        "DATA_HMAC_KEY"
+      ]
     }
   }
 }

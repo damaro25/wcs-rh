@@ -14,7 +14,17 @@ application de bureau Windows qui fonctionne hors ligne sur les sites distants.
 
 ## Démarrer en local (développeur)
 
-Prérequis : Node.js 22, pnpm 10 (`corepack enable`), PostgreSQL 16.
+Prérequis : Node.js 22 et Docker (Docker Desktop sous Windows). Une seule commande prépare tout
+(configuration avec secrets générés, base PostgreSQL, dépendances, migrations, données de démonstration)
+puis démarre l'API et l'interface sur http://localhost:5173 :
+
+```bash
+./scripts/dev.sh                                               # Linux, macOS, WSL
+powershell -ExecutionPolicy Bypass -File scripts\dev.ps1       # Windows
+```
+
+Sans Docker, ajoutez `--no-docker` (ou `-NoDocker`) et indiquez votre PostgreSQL 16 dans
+`DATABASE_URL` de `apps/api/.env`. Les mêmes étapes, à la main :
 
 ```bash
 pnpm install
@@ -66,6 +76,14 @@ d'identité). **Leur perte rend ces données illisibles** : conservez-les dans u
 Le programme d'installation Windows est produit par la CI à chaque version (`git tag v0.1.0`).
 La DSI dépose `config.json` dans `%APPDATA%/WCS-RH/` pour indiquer l'adresse du serveur (voir
 `apps/desktop/README.md`), et publie les mises à jour dans `./updates` sur le serveur.
+
+Hors ligne, l'agent consulte les dossiers de son site, les crée et les modifie ; tout part au serveur
+dès que le réseau revient (voir [ADR 0007](docs/architecture/adr/0007-synchronisation-dossier-employe.md)).
+Essai complet contre un serveur local de démonstration :
+
+```bash
+WCS_RH_E2E_URL=http://localhost:3000 pnpm --filter @wcs-rh/desktop test
+```
 
 ## Points [À CONFIRMER]
 

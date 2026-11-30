@@ -62,6 +62,17 @@ export const LOCAL_MIGRATIONS: ReadonlyArray<{ version: number; name: string; sq
       );
     `,
   },
+  {
+    version: 2,
+    name: 'outbox_owner',
+    sql: `
+      -- Operations are sent only with the session of the person who made them.
+      ALTER TABLE outbox ADD COLUMN user_id TEXT;
+      -- Server answer for the operation (result, conflicts, error key).
+      ALTER TABLE outbox ADD COLUMN response TEXT;
+      CREATE INDEX outbox_entity_idx ON outbox (entity, entity_id, status);
+    `,
+  },
 ];
 
 export function openLocalDatabase(file: string, key: Buffer): LocalDatabase {
